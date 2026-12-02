@@ -6,6 +6,7 @@ use std::{
 };
 
 use driver_block::Disk;
+use pcid_interface::PciBar;
 use syscall::error::{Error, Result, EIO};
 
 use common::dma::Dma;
@@ -78,16 +79,14 @@ impl Channel {
             busmaster_status: Pio::new(busmaster_base + 2),
             busmaster_prdt: Pio::new(busmaster_base + 4),
             prdt: unsafe {
-                Dma::zeroed(
-                    //TODO: PhysBox::new_in_32bit_space(4096)?
-                )?
-                .assume_init()
+                Dma::zeroed()
+                    .map_err(|e| Error::new(e.errno()))?
+                    .assume_init()
             },
             buf: unsafe {
-                Dma::zeroed(
-                    //TODO: PhysBox::new_in_32bit_space(16 * 4096)?
-                )?
-                .assume_init()
+                Dma::zeroed()
+                    .map_err(|e| Error::new(e.errno()))?
+                    .assume_init()
             },
         })
     }
@@ -98,6 +97,28 @@ impl Channel {
 
     pub fn secondary_compat(busmaster_base: u16) -> Result<Self> {
         Self::new(0x170, 0x376, busmaster_base)
+    }
+
+    /// Construct the primary channel in PCI native mode.
+    ///
+    /// In native mode the command- and control-block bases come from BAR0 and
+    /// BAR1 instead of the legacy 0x1F0/0x3F6 ports.
+    pub fn primary_pci(bars: &[PciBar; 6]) -> Result<Self> {
+        let cmd = bars[0].expect_port();
+        let ctl = bars[1].expect_port();
+        let busmaster_base = bars[4].expect_port();
+        Self::new(cmd, ctl, busmaster_base)
+    }
+
+    /// Construct the secondary channel in PCI native mode.
+    ///
+    /// In native mode the command- and control-block bases come from BAR2 and
+    /// BAR3 instead of the legacy 0x170/0x376 ports.
+    pub fn secondary_pci(bars: &[PciBar; 6]) -> Result<Self> {
+        let cmd = bars[2].expect_port();
+        let ctl = bars[3].expect_port();
+        let busmaster_base = bars[4].expect_port() + 8;
+        Self::new(cmd, ctl, busmaster_base)
     }
 
     fn check_status(&mut self) -> Result<u8> {

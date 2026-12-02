@@ -6,7 +6,8 @@
 
 use libredox::call::MmapArgs;
 use libredox::flag::{self, O_CLOEXEC, O_RDONLY, O_RDWR, O_WRONLY};
-use libredox::{errno::EINVAL, error::*, Fd};
+use libredox::{errno::EINVAL, Fd};
+use syscall::error::{Error, Result};
 use syscall::{ProcSchemeVerb, PAGE_SIZE};
 
 /// The Direct Memory Access (DMA) API for drivers
@@ -156,7 +157,7 @@ pub unsafe fn physmap(
         prot |= flag::PROT_WRITE;
     }
 
-    let fd = Fd::open(&path, O_CLOEXEC | mode, 0)?;
+    let fd = Fd::open(&path, O_CLOEXEC | mode, 0).map_err(|e| Error::new(e.errno()))?;
     Ok(libredox::call::mmap(MmapArgs {
         fd: fd.raw(),
         offset: base_phys as u64,
@@ -164,7 +165,8 @@ pub unsafe fn physmap(
         flags: flag::MAP_SHARED,
         prot,
         addr: core::ptr::null_mut(),
-    })? as *mut ())
+    })
+    .map_err(|e| Error::new(e.errno()))? as *mut ())
 }
 
 impl std::fmt::Display for MemoryType {
@@ -245,7 +247,7 @@ impl Drop for PhysBorrowed {
 
 // TODO: temporary wrapper in redox_syscall?
 unsafe fn sys_call(fd: usize, buf: &mut [u8], metadata: &[u64]) -> Result<usize> {
-    Ok(syscall::syscall5(
+    syscall::syscall5(
         syscall::SYS_CALL,
         fd,
         buf.as_mut_ptr() as usize,
@@ -253,7 +255,6 @@ unsafe fn sys_call(fd: usize, buf: &mut [u8], metadata: &[u64]) -> Result<usize>
         metadata.len(),
         metadata.as_ptr() as usize,
     )
-    .map_err(|e| Error::new(e.errno))?)
 }
 
 /// Instructs the kernel to enable I/O ports for this (usermode) process (x86-specific).
@@ -266,8 +267,7 @@ pub fn acquire_port_io_rights() -> Result<()> {
     extern "C" {
         fn redox_cur_thrfd_v0() -> usize;
     }
-    let kernel_fd = syscall::dup(unsafe { redox_cur_thrfd_v0() }, b"open_via_dup")
-        .map_err(|e| Error::new(e.errno))?;
+    let kernel_fd = syscall::dup(unsafe { redox_cur_thrfd_v0() }, b"open_via_dup")?;
     let res = unsafe { sys_call(kernel_fd, &mut [], &[ProcSchemeVerb::Iopl as u64]) };
     let _ = syscall::close(kernel_fd);
     res?;
@@ -287,7 +287,8 @@ impl VirtaddrTranslationHandle {
     /// Create a new handle, requires uid=0 but this may change.
     pub fn new() -> Result<Self> {
         Ok(Self {
-            fd: Fd::open("/scheme/memory/translation", O_CLOEXEC, 0)?,
+            fd: Fd::open("/scheme/memory/translation", O_CLOEXEC, 0)
+                .map_err(|e| Error::new(e.errno()))?,
         })
     }
     /// Translate physical => virtual.

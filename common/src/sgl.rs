@@ -2,8 +2,8 @@ use std::num::NonZeroUsize;
 
 use libredox::call::MmapArgs;
 use libredox::errno::EINVAL;
-use libredox::error::{Error, Result};
 use libredox::flag::{MAP_PRIVATE, PROT_READ, PROT_WRITE};
+use syscall::error::{Error, Result};
 use syscall::{MAP_FIXED, PAGE_SIZE};
 
 use crate::dma::phys_contiguous_fd;
@@ -60,7 +60,8 @@ impl Sgl {
                 offset: 0,
                 fd: !0,
                 addr: core::ptr::null_mut(),
-            })?
+            })
+            .map_err(|e| Error::new(e.errno()))?
             .cast::<u8>();
 
             let mut this = Self {
@@ -92,7 +93,8 @@ impl Sgl {
                     fd: phys_contiguous_fd.raw(),
 
                     offset: 0,
-                })?;
+                })
+                .map_err(|e| Error::new(e.errno()))?;
                 let phys = virttophys_handle.translate(virt as usize + offset)?;
                 this.chunks.push(Chunk {
                     offset,

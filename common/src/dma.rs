@@ -4,7 +4,8 @@ use std::ptr;
 use std::sync::LazyLock;
 
 use libredox::call::MmapArgs;
-use libredox::{error::Result, flag, Fd};
+use libredox::{flag, Fd};
+use syscall::error::{Error, Result};
 use syscall::PAGE_SIZE;
 
 use crate::{MemoryType, VirtaddrTranslationHandle};
@@ -47,6 +48,7 @@ pub(crate) fn phys_contiguous_fd() -> Result<Fd> {
         flag::O_CLOEXEC,
         0,
     )
+    .map_err(|e| Error::new(e.errno()))
 }
 
 /// Allocates a chunk of physical memory for DMA, and then maps it to virtual memory.
@@ -80,7 +82,8 @@ fn alloc_and_map(length: usize, handle: &VirtaddrTranslationHandle) -> Result<(u
             length,
             flags: flag::MAP_PRIVATE,
             prot: flag::PROT_READ | flag::PROT_WRITE,
-        })?;
+        })
+        .map_err(|e| Error::new(e.errno()))?;
         let phys = handle.translate(virt as usize)?;
         for i in 1..length.div_ceil(PAGE_SIZE) {
             debug_assert_eq!(

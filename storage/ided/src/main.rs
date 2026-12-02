@@ -43,13 +43,29 @@ fn daemon(daemon: redox_daemon::Daemon) -> ! {
     let dma = pci_config.func.full_device_id.interface & 0x80 != 0;
 
     let busmaster_base = pci_config.func.bars[4].expect_port();
-    let (primary, primary_irq) = if pci_config.func.full_device_id.interface & 1 != 0 {
-        panic!("TODO: IDE primary channel is PCI native");
+    // In PCI native mode the channel bases come from BARs and the IRQ from the
+    // PCI interrupt line. Legacy mode uses the fixed ISA ports and IRQs 14/15.
+    let pci_irq = pci_config
+        .func
+        .legacy_interrupt_line
+        .map(|line| line.irq)
+        .unwrap_or(0);
+    // Bit 0 of the programming interface selects PCI native mode for the
+    // primary channel; bit 1 selects it for the secondary channel.
+    let iface = pci_config.func.full_device_id.interface;
+    let (primary, primary_irq) = if iface & 1 != 0 {
+        (
+            Channel::primary_pci(&pci_config.func.bars).expect("ided: failed to init primary channel"),
+            pci_irq,
+        )
     } else {
         (Channel::primary_compat(busmaster_base).unwrap(), 14)
     };
-    let (secondary, secondary_irq) = if pci_config.func.full_device_id.interface & 1 != 0 {
-        panic!("TODO: IDE secondary channel is PCI native");
+    let (secondary, secondary_irq) = if iface & 2 != 0 {
+        (
+            Channel::secondary_pci(&pci_config.func.bars).expect("ided: failed to init secondary channel"),
+            pci_irq,
+        )
     } else {
         (Channel::secondary_compat(busmaster_base + 8).unwrap(), 15)
     };
