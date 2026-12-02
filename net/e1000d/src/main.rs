@@ -34,11 +34,21 @@ fn main() {
 
         let address = unsafe { pcid_handle.map_bar(0) }.ptr.as_ptr() as usize;
 
+<<<<<<< HEAD
         let device =
             unsafe { device::Intel8254x::new(address).expect("e1000d: failed to allocate device") };
 
         // Create NetworkScheme with integrated BBRv3 congestion control
         let mut scheme = NetworkScheme::new(device, format!("network.{name}"));
+=======
+        let mut scheme = NetworkScheme::new(
+            move || unsafe {
+                device::Intel8254x::new(address).expect("e1000d: failed to allocate device")
+            },
+            daemon,
+            format!("network.{name}"),
+        );
+>>>>>>> upstream/master
 
         log::info!("e1000d: BBRv3 congestion control enabled");
         log::info!("e1000d: Monitoring available at network.{name}:bbr and network.{name}:bbr_raw");
@@ -69,10 +79,6 @@ fn main() {
             .expect("e1000d: failed to subscribe to scheme fd");
 
         libredox::call::setrens(0, 0).expect("e1000d: failed to enter null namespace");
-
-        daemon
-            .ready()
-            .expect("e1000d: failed to mark daemon as ready");
 
         scheme.tick().unwrap();
 

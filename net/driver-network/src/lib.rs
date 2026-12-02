@@ -206,6 +206,7 @@ pub struct NetworkScheme<T: NetworkAdapter> {
 }
 
 impl<T: NetworkAdapter> NetworkScheme<T> {
+<<<<<<< HEAD
     /// Create a new NetworkScheme with default BBRv3 configuration
     pub fn new(adapter: T, scheme_name: String) -> Self {
         Self::with_bbr(adapter, scheme_name, Bbr::new())
@@ -213,9 +214,17 @@ impl<T: NetworkAdapter> NetworkScheme<T> {
 
     /// Create a new NetworkScheme with a custom BBRv3 instance
     pub fn with_bbr(adapter: T, scheme_name: String, bbr: Bbr) -> Self {
+=======
+    pub fn new(
+        adapter_fn: impl FnOnce() -> T,
+        daemon: redox_daemon::Daemon,
+        scheme_name: String,
+    ) -> Self {
+>>>>>>> upstream/master
         assert!(scheme_name.starts_with("network"));
         let socket = Socket::nonblock(&scheme_name).expect("failed to create network scheme");
-
+        daemon.ready().expect("failed to mark daemon as ready");
+        let adapter = adapter_fn();
         NetworkScheme {
             adapter,
             scheme_name,

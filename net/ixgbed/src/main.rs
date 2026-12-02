@@ -59,10 +59,21 @@ fn main() {
         let address = mapped_bar.ptr.as_ptr();
         let size = mapped_bar.bar_size;
 
+<<<<<<< HEAD
         let device = device::Intel8259x::new(address as usize, size, ring_mem)
             .expect("ixgbed: failed to allocate device");
 
         let mut scheme = NetworkScheme::new(device, format!("network.{name}"));
+=======
+        let mut scheme = NetworkScheme::new(
+            move || {
+                device::Intel8259x::new(address as usize, size)
+                    .expect("ixgbed: failed to allocate device")
+            },
+            daemon,
+            format!("network.{name}"),
+        );
+>>>>>>> upstream/master
 
         println!("   - BBRv3 congestion control enabled");
         println!("   - Monitoring available at network.{name}:bbr and network.{name}:bbr_raw");
@@ -97,10 +108,6 @@ fn main() {
             .unwrap();
 
         libredox::call::setrens(0, 0).expect("ixgbed: failed to enter null namespace");
-
-        daemon
-            .ready()
-            .expect("ixgbed: failed to mark daemon as ready");
 
         scheme.tick().unwrap();
 

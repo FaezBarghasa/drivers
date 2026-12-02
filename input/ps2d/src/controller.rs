@@ -1,10 +1,10 @@
-use common::io::{Io, Pio, ReadOnly, WriteOnly};
-use log::{debug, error, info, trace};
-
-use std::{
-    fmt, thread,
-    time::{Duration, Instant},
+use common::{
+    io::{Io, Pio, ReadOnly, WriteOnly},
+    timeout::Timeout,
 };
+use log::{debug, error, trace};
+
+use std::fmt;
 
 #[derive(Debug)]
 pub enum Error {
@@ -94,7 +94,6 @@ enum MouseCommand {
 #[derive(Clone, Copy, Debug)]
 #[repr(u8)]
 enum MouseCommandData {
-    SetResolution = 0xE8,
     SetSampleRate = 0xF3,
 }
 
@@ -102,32 +101,6 @@ enum MouseCommandData {
 const DEFAULT_TIMEOUT: u64 = 50_000;
 // Reset timeout in microseconds
 const RESET_TIMEOUT: u64 = 500_000;
-
-struct Timeout {
-    instant: Instant,
-    duration: Duration,
-}
-
-impl Timeout {
-    fn new(micros: u64) -> Self {
-        Self {
-            instant: Instant::now(),
-            duration: Duration::from_micros(micros),
-        }
-    }
-
-    fn run(&self) -> Result<(), ()> {
-        if self.instant.elapsed() < self.duration {
-            // Sleeps in Redox are only evaluated on PIT ticks (a few ms), which is not
-            // short enough for a reasonably responsive timeout. However, the clock is
-            // highly accurate. So, we yield instead of sleep to reduce latency.
-            thread::yield_now();
-            Ok(())
-        } else {
-            Err(())
-        }
-    }
-}
 
 pub struct Ps2 {
     data: Pio<u8>,
@@ -149,7 +122,7 @@ impl Ps2 {
     }
 
     fn wait_read(&mut self, micros: u64) -> Result<(), Error> {
-        let timeout = Timeout::new(micros);
+        let timeout = Timeout::from_micros(micros);
         loop {
             if self.status().contains(StatusFlags::OUTPUT_FULL) {
                 return Ok(());
@@ -159,7 +132,7 @@ impl Ps2 {
     }
 
     fn wait_write(&mut self, micros: u64) -> Result<(), Error> {
-        let timeout = Timeout::new(micros);
+        let timeout = Timeout::from_micros(micros);
         loop {
             if !self.status().contains(StatusFlags::INPUT_FULL) {
                 return Ok(());
@@ -353,8 +326,6 @@ impl Ps2 {
     }
 
     pub fn init_mouse(&mut self) -> Result<bool, Error> {
-        let mut b: u8 = 0;
-
         {
             // Enable second device
             self.command(Command::EnableSecond)?;
@@ -394,7 +365,7 @@ impl Ps2 {
             }
         }
 
-        b = self.mouse_command(MouseCommand::GetDeviceId)?;
+        let b = self.mouse_command(MouseCommand::GetDeviceId)?;
         let mouse_extra = if b == 0xFA {
             self.read()? == 3
         } else {
@@ -405,7 +376,7 @@ impl Ps2 {
         {
             // Set sample rate to maximum
             let sample_rate = 200;
-            b = self.mouse_command_data(MouseCommandData::SetSampleRate, sample_rate)?;
+            let b = self.mouse_command_data(MouseCommandData::SetSampleRate, sample_rate)?;
             if b != 0xFA {
                 error!(
                     "ps2d: mouse failed to set sample rate to {}: {:02X}",
@@ -415,7 +386,7 @@ impl Ps2 {
         }
 
         {
-            b = self.mouse_command(MouseCommand::StatusRequest)?;
+            let b = self.mouse_command(MouseCommand::StatusRequest)?;
             if b != 0xFA {
                 error!("ps2d: mouse failed to request status: {:02X}", b);
             } else {
