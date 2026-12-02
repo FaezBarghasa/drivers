@@ -92,4 +92,5 @@ impl FlowOffloadNatEngine {
 }
 
 /// Global FLOWOFFLOAD & NAT engine instance.
-pub static NAT_FLOW_ENGINE: FlowOffloadNatEngine = FlowOffloadNatEngine::new();
+pub static NAT_FLOW_ENGINE: std::sync::LazyLock<FlowOffloadNatEngine> =
+    std::sync::LazyLock::new(FlowOffloadNatEngine::new);

@@ -5,17 +5,10 @@
 
 pub const IXGBE_EIMC: u32 = 0x00888;
 
-<<<<<<< HEAD
 pub const IXGBE_CTRL: u32 = 0x00000;
 pub const IXGBE_CTRL_LNK_RST: u32 = 0x00000008; /* Link Reset. Resets everything. */
 pub const IXGBE_CTRL_RST: u32 = 0x04000000; /* Reset (SW) */
 pub const IXGBE_CTRL_RST_MASK: u32 = (IXGBE_CTRL_LNK_RST | IXGBE_CTRL_RST);
-=======
-pub const IXGBE_CTRL: u32                       = 0x00000;
-pub const IXGBE_CTRL_LNK_RST: u32               = 0x00000008; /* Link Reset. Resets everything. */
-pub const IXGBE_CTRL_RST: u32                   = 0x04000000; /* Reset (SW) */
-pub const IXGBE_CTRL_RST_MASK: u32              = IXGBE_CTRL_LNK_RST | IXGBE_CTRL_RST;
->>>>>>> upstream/master
 
 pub const IXGBE_EEC: u32 = 0x10010;
 pub const IXGBE_EEC_ARD: u32 = 0x00000200; /* EEPROM Auto Read Done */
@@ -24,7 +17,6 @@ pub const IXGBE_RDRXCTL: u32 = 0x02F00;
 pub const IXGBE_RDRXCTL_RESERVED_BITS: u32 = 1 << 25 | 1 << 26;
 pub const IXGBE_RDRXCTL_DMAIDONE: u32 = 0x00000008; /* DMA init cycle done */
 
-<<<<<<< HEAD
 pub const IXGBE_AUTOC: u32 = 0x042A0;
 pub const IXGBE_AUTOC_LMS_SHIFT: u32 = 13;
 pub const IXGBE_AUTOC_LMS_MASK: u32 = (0x7 << IXGBE_AUTOC_LMS_SHIFT);
@@ -33,16 +25,6 @@ pub const IXGBE_AUTOC_10G_PMA_PMD_MASK: u32 = 0x00000180;
 pub const IXGBE_AUTOC_10G_PMA_PMD_SHIFT: u32 = 7;
 pub const IXGBE_AUTOC_10G_XAUI: u32 = (0x0 << IXGBE_AUTOC_10G_PMA_PMD_SHIFT);
 pub const IXGBE_AUTOC_AN_RESTART: u32 = 0x00001000;
-=======
-pub const IXGBE_AUTOC: u32                      = 0x042A0;
-pub const IXGBE_AUTOC_LMS_SHIFT: u32            = 13;
-pub const IXGBE_AUTOC_LMS_MASK: u32             = 0x7 << IXGBE_AUTOC_LMS_SHIFT;
-pub const IXGBE_AUTOC_LMS_10G_SERIAL: u32       = 0x3 << IXGBE_AUTOC_LMS_SHIFT;
-pub const IXGBE_AUTOC_10G_PMA_PMD_MASK: u32     = 0x00000180;
-pub const IXGBE_AUTOC_10G_PMA_PMD_SHIFT: u32    = 7;
-pub const IXGBE_AUTOC_10G_XAUI: u32             = 0x0 << IXGBE_AUTOC_10G_PMA_PMD_SHIFT;
-pub const IXGBE_AUTOC_AN_RESTART: u32           = 0x00001000;
->>>>>>> upstream/master
 
 pub const IXGBE_GPRC: u32 = 0x04074;
 pub const IXGBE_GPTC: u32 = 0x04080;

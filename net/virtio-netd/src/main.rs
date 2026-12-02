@@ -112,7 +112,6 @@ fn deamon(daemon: redox_daemon::Daemon) -> Result<(), Box<dyn std::error::Error>
     let mut name = pci_config.func.name();
     name.push_str("_virtio_net");
 
-<<<<<<< HEAD
     let mut config_data = String::new();
     if let Ok(mut config_file) = File::open("config.toml") {
         config_file.read_to_string(&mut config_data)?;
@@ -141,17 +140,6 @@ fn deamon(daemon: redox_daemon::Daemon) -> Result<(), Box<dyn std::error::Error>
         unique_local_ipv6,
     );
     let mut scheme = NetworkScheme::new(device, format!("network.{name}"));
-=======
-    let device = VirtioNet::new(mac_address, rx_queue, tx_queue);
-    let mut scheme = NetworkScheme::new(
-        move || {
-            //TODO: do device init in this function to prevent hangs
-            device
-        },
-        daemon,
-        format!("network.{name}"),
-    );
->>>>>>> upstream/master
 
     log::info!("virtio-net: BBRv3 congestion control enabled");
     log::info!("virtio-net: Monitoring available at network.{name}:bbr and network.{name}:bbr_raw");

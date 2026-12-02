@@ -1346,19 +1346,12 @@ impl Alx {
     unsafe fn configure_rss(&mut self, en: bool) {
         let mut ctrl: u32;
 
-<<<<<<< HEAD
         if en {
             ctrl |= 1;
         } else {
             ctrl &= !1;
         }
         self.write(RXQ0, ctrl);
-=======
-        ctrl = self.reg_read(RXQ0);
-
-        if (en) {
-            unimplemented!();
->>>>>>> upstream/master
             /*
             for (i = 0; i < sizeof(self.rss_key); i++) {
                 /* rss key should be saved in chip with
