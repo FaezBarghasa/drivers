@@ -100,4 +100,5 @@ impl XdpFastPathEngine {
 }
 
 /// Global XDP fast path engine instance.
-pub static XDP_ENGINE: XdpFastPathEngine = XdpFastPathEngine::new();
+pub static XDP_ENGINE: std::sync::LazyLock<XdpFastPathEngine> =
+    std::sync::LazyLock::new(XdpFastPathEngine::new);
