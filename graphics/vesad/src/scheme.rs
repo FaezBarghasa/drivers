@@ -10,7 +10,7 @@ pub struct FbAdapter {
     pub framebuffers: Vec<FrameBuffer>,
 }
 
-pub enum VesadCursor {}
+pub struct VesadCursor;
 
 impl CursorFramebuffer for VesadCursor {}
 
